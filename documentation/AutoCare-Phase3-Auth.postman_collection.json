@@ -1,0 +1,190 @@
+{
+  "info": {
+    "name": "AutoCare Phase 3 - Auth & User Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Postman collection for testing AutoCare JWT authentication, role-based authorization (ADMIN, MECHANIC, CUSTOMER), profile management, mechanic management, and token invalidation."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "adminToken", "value": "" },
+    { "key": "mechanicToken", "value": "" },
+    { "key": "customerToken", "value": "" },
+    { "key": "createdMechanicUserId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "2. Register Customer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Postman Customer\",\n  \"email\": \"postman.customer@autocare.local\",\n  \"phone\": \"+15550199999\",\n  \"password\": \"CustomerPass#123\",\n  \"address\": \"15 Garage Way\",\n  \"city\": \"Springfield\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "3. Customer Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.token) pm.collectionVariables.set('customerToken', json.data.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"customer@autocare.local\",\n  \"password\": \"AutoCareCust#2026\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "4. Admin Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.token) pm.collectionVariables.set('adminToken', json.data.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@autocare.local\",\n  \"password\": \"AutoCareAdmin#2026\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/admin/login"
+      }
+    },
+    {
+      "name": "5. Mechanic Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.token) pm.collectionVariables.set('mechanicToken', json.data.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"mechanic@autocare.local\",\n  \"password\": \"AutoCareMech#2026\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/mechanic/login"
+      }
+    },
+    {
+      "name": "6. Admin - Dashboard Overview",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/admin/dashboard"
+      }
+    },
+    {
+      "name": "7. Admin - Create Mechanic",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.userId) pm.collectionVariables.set('createdMechanicUserId', json.data.userId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Dana Alvarez\",\n  \"email\": \"dana.mechanic@autocare.local\",\n  \"phone\": \"+15550108877\",\n  \"password\": \"MechPass#123\",\n  \"specialization\": \"Car Painting & Booth Refinishing\",\n  \"department\": \"Car Painting\",\n  \"experienceYears\": 6,\n  \"certifications\": [\"PPG Certified Refinisher\"],\n  \"bio\": \"Lead spray booth painter.\",\n  \"available\": true\n}"
+        },
+        "url": "{{baseUrl}}/admin/mechanics"
+      }
+    },
+    {
+      "name": "8. Admin - Deactivate Mechanic",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"active\": false\n}" },
+        "url": "{{baseUrl}}/admin/mechanics/{{createdMechanicUserId}}/status"
+      }
+    },
+    {
+      "name": "9. Mechanic - Dashboard",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{mechanicToken}}" }],
+        "url": "{{baseUrl}}/mechanics/me/dashboard"
+      }
+    },
+    {
+      "name": "10. Customer - Dashboard",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/customers/me/dashboard"
+      }
+    },
+    {
+      "name": "11. Customer -> Admin Endpoint (Expect 403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/admin/dashboard"
+      }
+    },
+    {
+      "name": "12. Logout Customer (Revokes JWT)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "13. Reuse Revoked Customer JWT (Expect 401)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": "{{baseUrl}}/auth/me"
+      }
+    }
+  ]
+}
